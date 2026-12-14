@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="theme-color" content="#EEF2F6" />
+  <title>期末复习卡片书</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- 私有访问解锁页 -->
+    <section id="view-lock" class="lock-shell" aria-label="私有访问验证">
+      <div class="lock-bookplate">
+        <div class="bookplate-spine" aria-hidden="true"></div>
+        <div class="bookplate-body">
+          <div class="bookplate-mark">私有复习册</div>
+          <h1 class="bookplate-title">期末复习卡片书</h1>
+          <p class="bookplate-desc">卡片正文与教材原图均在本地浏览器解密，未解锁前页面不展示任何复习内容。</p>
+          <form id="unlock-form" class="unlock-form" autocomplete="off">
+            <label for="passcode-input" class="field-label">访问口令</label>
+            <input
+              id="passcode-input"
+              type="password"
+              class="text-input"
+              placeholder="输入私有访问口令"
+              required
+              autocomplete="current-password"
+            />
+            <label class="remember-row">
+              <input id="remember-device" type="checkbox" checked />
+              <span>在此设备记住解锁状态（可随时点击右上角锁定）</span>
+            </label>
+            <button id="unlock-btn" type="submit" class="btn-primary">解锁翻看</button>
+            <p id="unlock-error" class="form-error" role="alert" hidden></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 解锁后的主工作区 -->
+    <div id="shell-main" class="shell-main" hidden>
+      <!-- 顶部主导航（首页与资料库可见） -->
+      <header id="topbar-home" class="topbar">
+        <div class="topbar-inner">
+          <div class="brand-block">
+            <h1 class="brand-title">期末复习卡片书</h1>
+            <div id="beijing-clock" class="beijing-clock">北京时间加载中</div>
+          </div>
+          <div class="topbar-actions">
+            <button id="btn-lock" type="button" class="btn-ghost" title="清除本设备会话并重新锁定">锁定</button>
+          </div>
+        </div>
+        <nav class="mode-tabs" aria-label="页面切换">
+          <button type="button" class="mode-tab is-active" data-tab="today">今日卡片</button>
+          <button type="button" class="mode-tab" data-tab="library">资料库检索</button>
+          <button type="button" class="mode-tab" data-tab="batches">历史批次</button>
+        </nav>
+      </header>
+
+      <!-- 视图1：今日首页与科目目录 -->
+      <main id="view-today" class="main-container">
+        <section id="date-status-banner" class="status-banner" aria-live="polite"></section>
+
+        <section class="batch-summary-strip" id="batch-summary-strip"></section>
+
+        <section aria-label="科目目录">
+          <div class="section-head">
+            <h2 class="section-title">科目目录</h2>
+            <span id="active-batch-tag" class="section-meta"></span>
+          </div>
+          <div id="subject-list" class="subject-list"></div>
+        </section>
+      </main>
+
+      <!-- 视图2：资料库检索（按日期、科目、关键词） -->
+      <main id="view-library" class="main-container" hidden>
+        <section class="filter-panel" aria-label="资料库筛选条件">
+          <div class="filter-row">
+            <label class="sr-only" for="search-keyword">搜索关键词</label>
+            <input
+              id="search-keyword"
+              type="search"
+              class="text-input search-input"
+              placeholder="搜疾病、概念、诊断依据、易混点或教材章节..."
+            />
+          </div>
+          <div class="filter-selects">
+            <label class="select-wrap">
+              <span class="select-label">日期批次</span>
+              <select id="filter-date" class="select-input"></select>
+            </label>
+            <label class="select-wrap">
+              <span class="select-label">科目</span>
+              <select id="filter-subject" class="select-input"></select>
+            </label>
+          </div>
+          <div class="filter-footer">
+            <span id="library-count" class="library-count"></span>
+            <button id="btn-open-filtered-deck" type="button" class="btn-secondary" hidden>按卡片模式翻看结果</button>
+          </div>
+        </section>
+
+        <section id="library-results" class="library-results" aria-label="检索结果"></section>
+      </main>
+
+      <!-- 视图3：历史批次归档与追加状态 -->
+      <main id="view-batches" class="main-container" hidden>
+        <section class="archive-intro">
+          <h2 class="section-title">按日期批次追加归档</h2>
+          <p class="archive-note">每次新增按北京时间日期独立写入批次文件，旧日期卡片永久保留，不覆盖历史内容。</p>
+        </section>
+        <section id="batches-list" class="batches-list"></section>
+      </main>
+
+      <!-- 视图4：单词书式单卡阅读器（每屏一张） -->
+      <section id="view-reader" class="reader-shell" hidden aria-label="卡片阅读器">
+        <header class="reader-topbar">
+          <button id="btn-back-dir" type="button" class="btn-back">回目录</button>
+          <div class="reader-meta">
+            <div id="reader-subject" class="reader-subject"></div>
+            <div id="reader-submeta" class="reader-submeta"></div>
+          </div>
+          <div id="reader-counter" class="reader-counter">1 / 5</div>
+        </header>
+        <div class="progress-track" aria-hidden="true">
+          <div id="reader-progress-fill" class="progress-fill"></div>
+        </div>
+
+        <!-- 组内快速切换栏（在单科复习模式下显示第1~4组） -->
+        <div id="reader-group-bar" class="reader-group-bar" hidden></div>
+
+        <!-- 可左右滑动的单卡舞台 -->
+        <div id="card-stage" class="card-stage">
+          <article id="card-sheet" class="card-sheet" tabindex="0">
+            <div class="card-top-meta">
+              <span id="card-badge-group" class="pill-group"></span>
+              <span id="card-badge-date" class="pill-date"></span>
+            </div>
+
+            <h2 id="card-title" class="card-title"></h2>
+            <p id="card-objective" class="card-objective"></p>
+
+            <ul id="card-points" class="card-points"></ul>
+
+            <!-- 经核对的教材图表区域（有图时展示） -->
+            <figure id="card-figure-box" class="card-figure-box" hidden>
+              <button id="card-figure-trigger" type="button" class="figure-btn" aria-label="点击放大查看教材原图">
+                <img id="card-figure-img" class="card-figure-img" alt="" loading="lazy" />
+                <span class="figure-zoom-hint">点击放大查看原图</span>
+              </button>
+              <figcaption id="card-figure-caption" class="card-figure-caption"></figcaption>
+            </figure>
+
+            <!-- 易混点 / 易错点独立警示条 -->
+            <aside class="confusion-box" aria-label="易混点">
+              <div id="card-confusion-label" class="confusion-label">易混点</div>
+              <p id="card-confusion-text" class="confusion-text"></p>
+            </aside>
+
+            <!-- 经核对的教材出处 -->
+            <footer class="card-source">
+              <span class="source-prefix">出处</span>
+              <span id="card-source-text" class="source-text"></span>
+            </footer>
+          </article>
+        </div>
+
+        <!-- 底部大触控翻页栏 -->
+        <footer class="reader-bottombar">
+          <button id="btn-prev" type="button" class="nav-btn">上一张</button>
+          <div class="reader-swipe-hint" id="reader-position-detail">左右滑动切换</div>
+          <button id="btn-next" type="button" class="nav-btn nav-btn-next">下一张</button>
+        </footer>
+      </section>
+    </div>
+
+    <!-- 原图全屏放大查看器 -->
+    <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="教材原图放大查看">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption" class="lightbox-caption"></span>
+        <button id="lightbox-close" type="button" class="btn-lightbox-close">关闭</button>
+      </div>
+      <div class="lightbox-stage" id="lightbox-stage">
+        <img id="lightbox-img" class="lightbox-img" alt="" />
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
